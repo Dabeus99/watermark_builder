@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Serverless Watermark Maker</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+  input { width: 100%; padding: 8px; margin: 6px 0 14px; font-size: 14px; box-sizing: border-box; }
+  input[type="number"] { width: 70px; }
+  button { padding: 10px 20px; font-size: 14px; cursor: pointer; background: #2E75B6; color: white; border: none; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+  th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
+  th { background: #2E75B6; color: white; }
+  tr:nth-child(even) { background: #f4f4f4; }
+  .received { color: #2a7a2a; font-weight: bold; }
+  #message { margin-top: 16px; color: #555; }
+</style>
+</head>
+<body>
+<h2>Serverless Watermark Maker</h2>
+<p>Upload an image and enter the text to apply as a watermark.</p>
+
+<label>Watermark Text</label>
+<input type="text" id="watermarkText" placeholder="e.g. Copyright 2026">
+
+<label>Select Image</label>
+<input type="file" id="imageFile" accept="image/*">
+
+<div style="margin-top: 10px;">
+  <label>Font Size:</label>
+  <input type="number" id="fontSizeInput" value="150" style="width: 70px;">
+
+  <label style="margin-left: 15px;">X Position (Left/Right):</label>
+  <input type="number" id="posXInput" value="100" style="width: 70px;">
+
+  <label style="margin-left: 15px;">Y Position (Top/Bottom):</label>
+  <input type="number" id="posYInput" value="100" style="width: 70px;">
+
+  <!-- ✅ NEW COLOR PICKER -->
+  <label style="margin-left: 15px;">Text Color:</label>
+  <input type="color" id="colorInput" value="#ffffff" style="width: 70px;">
+</div>
+
+<button style="margin-top: 16px;" onclick="submitImage()">Upload & Process</button>
+<div id="message"></div>
+
+<table id="results" style="display:none">
+  <thead><tr><th>File Name</th><th>Watermark Text</th><th>Font Size</th><th>X</th><th>Y</th><th>Status</th></tr></thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<script>
+// --- COGNITO SECURITY BOUNCER ---
+const cognitoDomain = "https://us-east-1jxexudq2q.auth.us-east-1.amazoncognito.com";
+const clientId = "721j1o993b59ecdp96uh7kirjm";
+const callbackUrl = "https://dallin-watermark-frontend-2026.s3.us-east-1.amazonaws.com/index.html";
+
+if (!window.location.hash.includes("access_token") && !window.location.search.includes("code")) {
+    window.location.href = `${cognitoDomain}/login?client_id=${clientId}&response_type=token&scope=email+openid&redirect_uri=${callbackUrl}`;
+}
+// --------------------------------
+
+const API_URL = 'https://tya5nms7r5fivn4erfpigyg4i40uzwzx.lambda-url.us-east-1.on.aws';
+
+async function submitImage() {
+  const textInput  = document.getElementById('watermarkText').value.trim();
+  const fileInput  = document.getElementById('imageFile').files[0];
+  const fontSize   = parseInt(document.getElementById('fontSizeInput').value) || 150;
+  const posX       = parseInt(document.getElementById('posXInput').value) || 100;
+  const posY       = parseInt(document.getElementById('posYInput').value) || 100;
+
+  // ✅ GET COLOR
+  const color      = document.getElementById('colorInput').value;
+
+  if (!textInput) return alert('Please enter watermark text.');
+  if (!fileInput) return alert('Please select an image.');
+
+  document.getElementById('message').textContent = 'Uploading and processing...';
+
+  const reader = new FileReader();
+  reader.onload = async function() {
+    const base64Image = reader.result.split(',')[1];
+
+    const res = await fetch(API_URL, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        fileName:      fileInput.name,
+        watermarkText: textInput,
+        image:         base64Image,
+        fontSize:      fontSize,
+        posX:          posX,
+        posY:          posY,
+        color:         color   // ✅ SEND COLOR
+      })
+    });
+
+    const data = await res.json();
+
+    document.getElementById('message').textContent =
+      'Image submitted. Processing in the background.';
+
+    document.getElementById('results').style.display = 'table';
+    const row = document.getElementById('tbody').insertRow();
+    row.innerHTML = `
+      <td>${fileInput.name}</td>
+      <td>${textInput}</td>
+      <td>${fontSize}</td>
+      <td>${posX}</td>
+      <td>${posY}</td>
+      <td class="received">processing</td>`;
+
+    // ✅ RESET FIELDS
+    document.getElementById('watermarkText').value  = '';
+    document.getElementById('imageFile').value      = '';
+    document.getElementById('fontSizeInput').value  = '150';
+    document.getElementById('posXInput').value      = '100';
+    document.getElementById('posYInput').value      = '100';
+    document.getElementById('colorInput').value     = '#ffffff';
+  };
+
+  reader.readAsDataURL(fileInput);
+}
+</script>
+</body>
+</html>
