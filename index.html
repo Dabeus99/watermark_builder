@@ -36,7 +36,7 @@
   <label style="margin-left: 15px;">Y Position (Top/Bottom):</label>
   <input type="number" id="posYInput" value="100" style="width: 70px;">
 
-  <!-- ✅ NEW COLOR PICKER -->
+  <!-- NEW COLOR PICKER -->
   <label style="margin-left: 15px;">Text Color:</label>
   <input type="color" id="colorInput" value="#ffffff" style="width: 70px;">
 </div>
@@ -69,7 +69,7 @@ async function submitImage() {
   const posX       = parseInt(document.getElementById('posXInput').value) || 100;
   const posY       = parseInt(document.getElementById('posYInput').value) || 100;
 
-  // ✅ GET COLOR
+  // GET COLOR
   const color      = document.getElementById('colorInput').value;
 
   if (!textInput) return alert('Please enter watermark text.');
@@ -91,7 +91,7 @@ async function submitImage() {
         fontSize:      fontSize,
         posX:          posX,
         posY:          posY,
-        color:         color   // ✅ SEND COLOR
+        color:         color   // SEND COLOR
       })
     });
 
@@ -110,7 +110,7 @@ async function submitImage() {
       <td>${posY}</td>
       <td class="received">processing</td>`;
 
-    // ✅ RESET FIELDS
+    // RESET FIELDS
     document.getElementById('watermarkText').value  = '';
     document.getElementById('imageFile').value      = '';
     document.getElementById('fontSizeInput').value  = '150';
